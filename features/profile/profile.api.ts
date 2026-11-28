@@ -17,9 +17,10 @@ export interface UpdateProfilePayload {
   callUpNumber?: string;
 }
 
-export async function apiUpdateMyProfile(internId: string, payload: UpdateProfilePayload) {
+/** Saves the signed-in intern's own details (no record ID needed). */
+export async function apiUpdateMyProfile(payload: UpdateProfilePayload) {
   const res = await api.patch<ApiResponse<{ intern: InternRecord }>>(
-    `/api/v1/interns/${internId}`,
+    "/api/v1/interns/me",
     payload,
     { headers: authHeaders() }
   );

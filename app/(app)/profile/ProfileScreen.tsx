@@ -1,5 +1,6 @@
 "use client";
 
+import { internIdOf } from "@/features/interns/interns.api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -32,7 +33,7 @@ export function ProfileScreen() {
   const logout  = useLogout();
   const { data: user,   isLoading: userLoading  } = useSession();
   const { data: intern, isLoading: internLoading } = useMyInternRecord();
-  const { data: summary } = useInternSummary(intern?.id);
+  const { data: summary } = useInternSummary(internIdOf(intern));
   const typeLabel = useTypeLabel();
   const { data: face } = useMyFace();
   const faceSub = !face || face.status === "NONE" ? (face?.required ? "Needed before you check in" : "Confirms it's you at check-in")
@@ -40,9 +41,11 @@ export function ProfileScreen() {
 
   const qc = useQueryClient();
   const updateProfile = useMutation({
-    mutationFn: (payload: UpdateProfilePayload) => apiUpdateMyProfile(intern!.id, payload),
+    mutationFn: (payload: UpdateProfilePayload) => apiUpdateMyProfile(payload),
     onSuccess: (updated) => {
-      qc.setQueryData(INTERN_ME_KEY, updated);
+      // Keep the populated fields (department, supervisor) from the full record.
+      qc.setQueryData(INTERN_ME_KEY, (prev: object | undefined) => (updated ? { ...prev, ...updated, department: (prev as { department?: unknown })?.department, supervisor: (prev as { supervisor?: unknown })?.supervisor } : prev));
+      void qc.invalidateQueries({ queryKey: INTERN_ME_KEY });
       toast.success("Profile updated");
       setEditing(false);
     },
