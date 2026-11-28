@@ -33,19 +33,31 @@ const CONFIG: Partial<Config> = {
 };
 
 let loading: Promise<Human> | null = null;
+/** Which engine ended up running ("webgl", or "cpu" on phones whose graphics chip can't). */
+export let faceBackend = "";
 
+async function make(backend: "webgl" | "cpu"): Promise<Human> {
+  const mod = (await import(/* webpackIgnore: true */ `${BASE}/human.esm.js`)) as { Human: new (c: Partial<Config>) => Human };
+  const human = new mod.Human({ ...CONFIG, backend });
+  await human.load();
+  await human.warmup();
+  faceBackend = backend;
+  return human;
+}
+
+/**
+ * Loads the face check. Tries the phone's graphics chip (fast); if that fails,
+ * as it does on some budget Android phones, falls back to the processor (slower
+ * but works everywhere).
+ */
 export function loadHuman(): Promise<Human> {
   if (!loading) {
-    loading = (async () => {
-      const mod = (await import(/* webpackIgnore: true */ `${BASE}/human.esm.js`)) as { Human: new (c: Partial<Config>) => Human };
-      const human = new mod.Human(CONFIG);
-      await human.load();
-      await human.warmup();
-      return human;
-    })().catch((err) => {
-      loading = null; // allow a retry
-      throw err;
-    });
+    loading = make("webgl")
+      .catch(() => make("cpu"))
+      .catch((err) => {
+        loading = null; // allow a retry
+        throw err;
+      });
   }
   return loading;
 }

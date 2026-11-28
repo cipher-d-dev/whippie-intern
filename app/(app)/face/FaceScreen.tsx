@@ -55,7 +55,8 @@ export function FaceScreen() {
           <Card className="p-[18px]">
             <p className="text-[15px] font-semibold">Use this photo?</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shot.photo} alt="Your face photo" className="mx-auto mt-3 aspect-[3/4] w-48 -scale-x-100 rounded-2xl object-cover" />
+            <img src={shot.photo} alt="Your face photo" className={cn("mx-auto mt-3 aspect-[3/4] w-48 rounded-2xl object-cover", shot.capture === "LIVE" && "-scale-x-100")} />
+            {shot.capture === "PHOTO" && <p className="mt-2 text-center text-[13px] text-muted-foreground">HR will check this photo is you before it&apos;s approved.</p>}
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <Button variant="outline" onClick={() => { setShot(null); setCamera(true); }} disabled={send.isPending}>Retake</Button>
               <Button onClick={() => send.mutate(shot)} disabled={send.isPending}>
@@ -102,6 +103,7 @@ export function FaceScreen() {
 
       {camera && (
         <FaceCapture
+          context="ENROL"
           title="Face photo"
           onCancel={() => setCamera(false)}
           onDone={(r) => { setCamera(false); setShot(r); }}

@@ -210,6 +210,7 @@ export function AttendanceScreen() {
 
       {camera && (
         <FaceCapture
+          context="CHECK_IN"
           title="Check-in selfie"
           onCancel={() => { setCamera(false); setCameraSkipped(true); }}
           onDone={(r) => { setCamera(false); send(r); }}
