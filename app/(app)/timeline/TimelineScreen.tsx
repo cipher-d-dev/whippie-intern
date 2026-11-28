@@ -1,5 +1,6 @@
 "use client";
 
+import { internIdOf } from "@/features/interns/interns.api";
 import { useState } from "react";
 import {
   CalendarCheck, CheckCircle2, ClipboardList, FileText, FolderOpen, Send, Star,
@@ -28,9 +29,9 @@ export function TimelineScreen() {
   const { data: intern } = useMyInternRecord();
 
   const { data: timeline, isLoading: timelineLoading } = useQuery({
-    queryKey: ["timeline", intern?.id, page],
-    queryFn: () => apiGetTimeline(intern!.id, { page, limit: 30 }),
-    enabled: !!intern?.id,
+    queryKey: ["timeline", internIdOf(intern), page],
+    queryFn: () => apiGetTimeline(internIdOf(intern)!, { page, limit: 30 }),
+    enabled: !!internIdOf(intern),
     staleTime: 2 * 60 * 1000,
   });
 

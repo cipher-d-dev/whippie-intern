@@ -17,7 +17,9 @@ export interface Supervisor {
 }
 
 export interface InternRecord {
+  /** The API sends `_id`; newer versions also send `id`. Use internIdOf(). */
   id: string;
+  _id?: string;
   user: { id: string; email: string; role: string; status: string };
   firstName: string;
   middleName?: string;
@@ -106,3 +108,6 @@ export interface InternSummary {
     rejected: number;
   };
 }
+
+/** The record's ID whichever way the API names it. */
+export const internIdOf = (i?: { id?: string; _id?: string } | null) => i?.id ?? i?._id ?? undefined;
