@@ -54,3 +54,21 @@ export function useSendFace(onSent?: () => void) {
 export function needsFacePhoto(face?: MyFace) {
   return !!face?.required && (face.status === "NONE" || face.status === "REJECTED");
 }
+
+/** Tells the server why a face capture failed (or fell back to a normal photo). Never throws. */
+export async function reportFaceProblem(body: {
+  context: "ENROL" | "CHECK_IN";
+  outcome: "FAILED" | "CANCELLED" | "FALLBACK" | "SUCCESS";
+  step: string;
+  reason?: string;
+  loadMs?: number;
+  durationMs?: number;
+  attempt?: number;
+  device?: { memoryGb?: number; cores?: number; backend?: string; inAppBrowser?: boolean };
+}) {
+  try {
+    const clean = { ...body, reason: body.reason?.slice(0, 300), step: body.step.slice(0, 40) };
+    if (clean.device) clean.device = Object.fromEntries(Object.entries(clean.device).filter(([, v]) => v !== undefined));
+    await api.post("/api/v1/face/diagnostics", clean, { headers: authHeaders() });
+  } catch { /* reporting must never get in the way */ }
+}
