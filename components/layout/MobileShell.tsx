@@ -7,6 +7,7 @@ import { needsFacePhoto, useMyFace } from "@/features/face/face";
 import { usePushSubscription } from "@/features/notifications/push.hooks";
 import { useSession } from "@/features/auth/auth.hooks";
 import { useChatConnection } from "@/features/chat/hooks";
+import { useMyOnboarding } from "@/features/onboarding/onboarding";
 
 export function MobileShell({ children }: { children: React.ReactNode }) {
   // Subscribe to push notifications silently once the user is signed in.
@@ -19,14 +20,19 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
 
   // Face check is mandatory: anyone without a face photo (new interns on their
   // first visit, or existing interns) is taken to the face photo step first.
+  // The onboarding form comes first: new interns create their record with it, and
+  // existing interns are held there until required details are filled in.
+  const { data: onboarding } = useMyOnboarding();
+  const mustOnboard = !!onboarding && onboarding.gate !== "NONE";
   const { data: face } = useMyFace();
-  const mustTakePhoto = needsFacePhoto(face);
+  const mustTakePhoto = !mustOnboard && !!onboarding && needsFacePhoto(face);
   const pathname = usePathname();
   const router = useRouter();
   const fullScreen = pathname.startsWith("/chat/"); // an open chat has its own header and message box
   useEffect(() => {
-    if (mustTakePhoto && pathname !== "/face") router.replace("/face");
-  }, [mustTakePhoto, pathname, router]);
+    if (mustOnboard && pathname !== "/onboarding") router.replace("/onboarding");
+    else if (mustTakePhoto && pathname !== "/face") router.replace("/face");
+  }, [mustOnboard, mustTakePhoto, pathname, router]);
 
   return (
     <div className="relative flex min-h-screen flex-col bg-background text-foreground">
@@ -37,7 +43,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         <main id="main-content" className={fullScreen ? "flex-1" : "flex-1 pb-24 safe-top"} tabIndex={-1}>
           {children}
         </main>
-        {!mustTakePhoto && !fullScreen && <BottomNav />}
+        {!mustTakePhoto && !mustOnboard && !fullScreen && pathname !== "/onboarding" && <BottomNav />}
       </div>
     </div>
   );
