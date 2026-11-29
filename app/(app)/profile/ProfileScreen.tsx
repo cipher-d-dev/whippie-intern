@@ -27,6 +27,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { fmtDate } from "@/lib/format";
 import { useTypeLabel } from "@/features/settings/settings";
 import { useMyFace } from "@/features/face/face";
+import { useChangeRequest, useMyOnboarding } from "@/features/onboarding/onboarding";
 import { subscribeToPush, unsubscribeFromPush, getPushPermissionState } from "@/lib/push";
 
 export function ProfileScreen() {
@@ -57,6 +58,11 @@ export function ProfileScreen() {
     },
   });
 
+  const { data: onboarding } = useMyOnboarding();
+  const locked = new Set(onboarding?.locked ?? []);
+  const [asking, setAsking] = useState(false);
+  const [askText, setAskText] = useState("");
+  const changeRequest = useChangeRequest(() => { setAsking(false); setAskText(""); });
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<UpdateProfilePayload>({});
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -211,6 +217,7 @@ export function ProfileScreen() {
                     type="button"
                     role="radio"
                     aria-checked={form.gender === g}
+                    disabled={locked.has("gender")}
                     onClick={() => setForm((f) => ({ ...f, gender: g }))}
                     className={cn("h-10 rounded-lg text-sm font-medium", form.gender === g ? "bg-card shadow-sm" : "text-muted-foreground")}
                   >
@@ -221,17 +228,26 @@ export function ProfileScreen() {
             </div>
             {FIELDS.map(({ key, label, type, auto }) => (
               <div key={key}>
-                <label htmlFor={`f-${key}`} className="text-[13px] font-medium">{label}</label>
+                <label htmlFor={`f-${key}`} className="text-[13px] font-medium">
+                  {label}{locked.has(key) && <span className="font-normal text-muted-foreground"> · checked by HR</span>}
+                </label>
                 <input
                   id={`f-${key}`}
                   type={type}
                   autoComplete={auto}
+                  disabled={locked.has(key)}
                   value={(form as Record<string, string | undefined>)[key] ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                  className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3.5 text-[15px]"
+                  className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3.5 text-[15px] disabled:bg-muted disabled:text-muted-foreground"
                 />
               </div>
             ))}
+            {locked.size > 0 && (
+              <p className="text-[12.5px] text-muted-foreground">
+                Details HR has checked can only be changed by HR.{" "}
+                <button type="button" onClick={() => setAsking(true)} className="font-medium text-primary">Ask HR to change something</button>
+              </p>
+            )}
             <Button className="w-full" onClick={handleSave} disabled={updateProfile.isPending}>
               {updateProfile.isPending && <Loader2 className="animate-spin" />} Save changes
             </Button>
@@ -244,7 +260,24 @@ export function ProfileScreen() {
               const v = intern?.[key] as string | undefined;
               return <InfoRow key={key} label={label} value={v || "Not added"} muted={!v} />;
             })}
+            {onboarding?.values.dateOfBirth && <InfoRow label="Date of birth" value={new Date(onboarding.values.dateOfBirth).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} />}
+            {onboarding?.values.stateOfOrigin && <InfoRow label="State of origin" value={onboarding.values.stateOfOrigin} />}
+            {onboarding?.values.preferredStation && <InfoRow label="Preferred station" value={onboarding.values.preferredStation} />}
+            {onboarding?.values.nextOfKin?.name && <InfoRow label="Next of kin" value={`${onboarding.values.nextOfKin.name} (${onboarding.values.nextOfKin.relationship ?? ""}) · ${onboarding.values.nextOfKin.phone ?? ""}`} />}
+            {onboarding?.status === "SUBMITTED" && <p className="py-2 text-[12.5px] text-muted-foreground">Your latest details are with HR for checking.</p>}
           </>
+        )}
+        {asking && (
+          <div className="space-y-2 border-t py-3">
+            <label htmlFor="ask-hr" className="text-[13px] font-medium">What should HR change?</label>
+            <textarea id="ask-hr" rows={3} value={askText} onChange={(e) => setAskText(e.target.value)} maxLength={500}
+              placeholder="e.g. My date of birth should be 4 March 2001"
+              className="w-full resize-none rounded-xl border border-input bg-card px-3.5 py-2.5 text-[15px]" />
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => setAsking(false)}>Cancel</Button>
+              <Button onClick={() => changeRequest.mutate(askText.trim())} disabled={askText.trim().length < 5 || changeRequest.isPending}>Send to HR</Button>
+            </div>
+          </div>
         )}
       </InfoCard>
 
