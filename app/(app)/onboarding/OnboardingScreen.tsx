@@ -16,9 +16,10 @@ type Form = Required<Omit<OnboardingValues, "nextOfKin" | "gender" | "internship
   gender: "" | "MALE" | "FEMALE";
   internshipType: "" | "INTERNSHIP" | "NYSC_IT";
   nextOfKin: { name: string; relationship: string; phone: string };
+  guarantor: { name: string; phone: string; nin: string; address: string };
 };
 
-const STEPS = ["About you", "Your programme", "Next of kin", "Check and send"] as const;
+const STEPS = ["About you", "Your programme", "Next of kin & guarantor", "Check and send"] as const;
 const RELATIONSHIPS = ["Father", "Mother", "Brother", "Sister", "Spouse", "Uncle", "Aunt", "Guardian"];
 const PHONE = /^\+?[\d\s-]{10,16}$/;
 
@@ -34,6 +35,7 @@ function toForm(v: OnboardingValues): Form {
     stateCode: v.stateCode ?? "", callUpNumber: v.callUpNumber ?? "",
     startDate: day(v.startDate), endDate: day(v.endDate), preferredStation: v.preferredStation ?? "",
     nextOfKin: { name: v.nextOfKin?.name ?? "", relationship: v.nextOfKin?.relationship ?? "", phone: v.nextOfKin?.phone ?? "" },
+    guarantor: { name: v.guarantor?.name ?? "", phone: v.guarantor?.phone ?? "", nin: v.guarantor?.nin ?? "", address: v.guarantor?.address ?? "" },
   };
 }
 
@@ -65,6 +67,9 @@ function check(step: number, f: Form): Record<string, string> {
     if (blank(f.nextOfKin.name)) e["nextOfKin.name"] = "Required";
     if (blank(f.nextOfKin.relationship)) e["nextOfKin.relationship"] = "Required";
     if (!PHONE.test(f.nextOfKin.phone.trim())) e["nextOfKin.phone"] = "Enter a phone number like 0803 123 4567";
+    // Guarantor is optional, but what's typed must be valid
+    if (f.guarantor.nin.trim() && !/^\d{11}$/.test(f.guarantor.nin.trim())) e["guarantor.nin"] = "A NIN is 11 digits";
+    if (f.guarantor.phone.trim() && !PHONE.test(f.guarantor.phone.trim())) e["guarantor.phone"] = "Enter a phone number like 0803 123 4567";
   }
   return e;
 }
@@ -72,7 +77,7 @@ function check(step: number, f: Form): Record<string, string> {
 const STEP_OF: Record<string, number> = {
   firstName: 0, lastName: 0, gender: 0, dateOfBirth: 0, stateOfOrigin: 0, phone: 0, address: 0,
   internshipType: 1, institution: 1, course: 1, stateCode: 1, startDate: 1, endDate: 1, preferredStation: 1,
-  "nextOfKin.name": 2, "nextOfKin.relationship": 2, "nextOfKin.phone": 2,
+  "nextOfKin.name": 2, "nextOfKin.relationship": 2, "nextOfKin.phone": 2, "guarantor.nin": 2, "guarantor.phone": 2,
 };
 
 /**
@@ -132,8 +137,10 @@ export function OnboardingScreen() {
       const e = check(s, form);
       if (Object.keys(e).length) { setErrors(e); setStep(s); return; }
     }
-    const { gender, internshipType, ...rest } = form;
+    const { gender, internshipType, guarantor, ...rest } = form;
     const body = Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v !== "string" || v.trim() !== "")) as unknown as OnboardingValues;
+    const g = Object.fromEntries(Object.entries(guarantor).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    if (Object.keys(g).length) body.guarantor = g;
     submit.mutate({ ...body, gender: gender as "MALE" | "FEMALE", internshipType: internshipType as "INTERNSHIP" | "NYSC_IT", confirm: true });
   };
 
@@ -204,6 +211,26 @@ export function OnboardingScreen() {
             <Field label="Their phone number" error={errors["nextOfKin.phone"]} lockedNow={locked.has("nextOfKin")}>
               <input id="kin-phone" type="tel" inputMode="tel" value={form.nextOfKin.phone} disabled={locked.has("nextOfKin")} onChange={(e) => setKin("phone", e.target.value)} className={fieldClass(!!errors["nextOfKin.phone"])} placeholder="0803 123 4567" />
             </Field>
+
+            <div className="border-t pt-4">
+              <h3 className="text-[16px] font-semibold">Guarantor <span className="text-[13px] font-normal text-muted-foreground">(if you have one)</span></h3>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">The person who stood as guarantor for your placement. HR may ask for this later if you leave it out.</p>
+            </div>
+            {(["name", "phone", "nin", "address"] as const).map((k) => (
+              <Field key={k} label={{ name: "Full name", phone: "Phone number", nin: "NIN (National Identification Number)", address: "Address" }[k]} error={errors[`guarantor.${k}`]} lockedNow={locked.has("guarantor")} htmlFor={`g-${k}`} optional>
+                <input
+                  id={`g-${k}`}
+                  type={k === "phone" ? "tel" : "text"}
+                  inputMode={k === "nin" ? "numeric" : k === "phone" ? "tel" : undefined}
+                  maxLength={k === "nin" ? 11 : undefined}
+                  value={form.guarantor[k]}
+                  disabled={locked.has("guarantor")}
+                  onChange={(e) => setForm({ ...form, guarantor: { ...form.guarantor, [k]: k === "nin" ? e.target.value.replace(/\D/g, "") : e.target.value } })}
+                  className={fieldClass(!!errors[`guarantor.${k}`])}
+                  placeholder={k === "nin" ? "11 digits" : k === "phone" ? "0803 123 4567" : undefined}
+                />
+              </Field>
+            ))}
           </>
         )}
 
@@ -211,7 +238,7 @@ export function OnboardingScreen() {
       </Card>
 
       <p className="mt-3 flex items-center gap-1.5 px-1 text-[12.5px] text-muted-foreground">
-        <ShieldCheck className="h-4 w-4 shrink-0" /> Only HR sees your date of birth, address and next of kin. Supervisors and other interns don&apos;t.
+        <ShieldCheck className="h-4 w-4 shrink-0" /> Only HR sees your date of birth, address, next of kin and guarantor. Supervisors and other interns don&apos;t.
       </p>
 
       <div className="mt-5 flex gap-2.5">
@@ -353,6 +380,12 @@ function Review({ form, goTo, confirm, setConfirm }: { form: Form; goTo: (s: num
       ["Name", form.nextOfKin.name],
       ["Relationship", form.nextOfKin.relationship],
       ["Phone", form.nextOfKin.phone],
+    ]],
+    ["Guarantor", 2, [
+      ["Name", form.guarantor.name || "Not given"],
+      ["Phone", form.guarantor.phone || "—"],
+      ["NIN", form.guarantor.nin || "—"],
+      ["Address", form.guarantor.address || "—"],
     ]],
   ];
   return (

@@ -29,6 +29,7 @@ export interface OnboardingValues {
   endDate?: string;
   preferredStation?: string;
   nextOfKin?: { name?: string; relationship?: string; phone?: string };
+  guarantor?: { name?: string; phone?: string; nin?: string; address?: string };
 }
 
 export interface MyOnboarding {

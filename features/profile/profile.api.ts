@@ -15,6 +15,7 @@ export interface UpdateProfilePayload {
   level?: string;
   stateCode?: string;
   callUpNumber?: string;
+  guarantor?: { name?: string; phone?: string; nin?: string; address?: string };
 }
 
 /** Saves the signed-in intern's own details (no record ID needed). */
