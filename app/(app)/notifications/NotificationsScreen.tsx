@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Bell, CheckCircle2, ClipboardList, FileText, FolderOpen, Loader2, ScanFace, Star, UserCheck } from "lucide-react";
+import { AlertCircle, Bell, CalendarOff, CheckCircle2, ClipboardList, FileText, FolderOpen, Loader2, MailWarning, ScanFace, Star, UserCheck } from "lucide-react";
 import { useNotifications, useMarkRead, useMarkAllRead } from "@/features/notifications/notifications.hooks";
 import type { Notification } from "@/features/notifications/notifications.api";
 import type { NotificationType } from "@/types";
@@ -28,6 +28,8 @@ const CONFIG: Partial<Record<NotificationType, Cfg>> = {
   SUPERVISOR_ASSIGNED:          { icon: UserCheck, route: () => "/profile" },
   DOCUMENT_STATUS_CHANGED:      { icon: FolderOpen, route: () => "/timeline" },
   FACE_PHOTO_REVIEWED:          { icon: ScanFace, route: () => "/face" },
+  TIME_OFF_DECIDED:             { icon: CalendarOff, route: () => "/time-off" },
+  QUERY_ISSUED:                 { icon: MailWarning, tone: "warning", route: () => "/queries" },
 };
 
 const TONE = {

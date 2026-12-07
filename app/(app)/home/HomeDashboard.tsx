@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Bell, ChevronRight, FileText, MapPin, PenLine, ScanFace } from "lucide-react";
+import { Bell, ChevronRight, FileText, MailWarning, MapPin, PenLine, ScanFace } from "lucide-react";
+import { useMyQueries } from "@/features/timeoff/timeoff";
 import { needsFacePhoto, useMyFace } from "@/features/face/face";
 import { useSession } from "@/features/auth/auth.hooks";
 import {
@@ -33,6 +34,7 @@ export function HomeDashboard() {
   const { data: notifications } = useMyNotifications();
   const { data: reports } = useMyReports();
   const { data: face } = useMyFace();
+  const openQueries = (useMyQueries().data ?? []).filter((q) => q.status === "OPEN");
 
   const records = Array.isArray(today) ? today : [];
   const checkIn = records.find((a) => a.checkType === "CHECK_IN") ?? null;
@@ -74,6 +76,17 @@ export function HomeDashboard() {
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{face?.status === "REJECTED" ? "HR asked for a new face photo" : "Add your face photo"}</span>
             <span className="block text-[13px] text-muted-foreground">You&apos;ll need it to check in.</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </Link>
+      )}
+
+      {openQueries.length > 0 && (
+        <Link href="/queries" className="press flex items-center gap-3.5 rounded-2xl border border-danger/40 bg-danger-soft px-[18px] py-4">
+          <MailWarning className="h-6 w-6 shrink-0 text-danger-foreground" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{openQueries.length === 1 ? "HR sent you a query" : `HR sent you ${openQueries.length} queries`}</span>
+            <span className="block text-[13px] text-muted-foreground">Reply in writing by {new Date(openQueries[0].dueAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" })}.</span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
         </Link>
