@@ -57,7 +57,9 @@ export type NotificationType =
   | "EVALUATION_SUBMITTED"
   | "DOCUMENT_STATUS_CHANGED"
   | "REPORT_REVIEWED"
-  | "FACE_PHOTO_REVIEWED";
+  | "FACE_PHOTO_REVIEWED"
+  | "TIME_OFF_DECIDED"
+  | "QUERY_ISSUED";
 
 // ─── Domain objects ───────────────────────────────────────────────────────────
 

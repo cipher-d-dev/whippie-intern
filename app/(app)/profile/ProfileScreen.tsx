@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Camera, ChevronRight, ScanFace, Chrome, Eye, EyeOff, KeyRound, Loader2, LogOut, Milestone, NotebookPen, Star,
+  CalendarOff, MailWarning,
 } from "lucide-react";
 import { useSession, useLogout, useLinkPassword, useUnlinkGoogle, useUnlinkPassword } from "@/features/auth/auth.hooks";
 import { useMyInternRecord } from "@/features/dashboard/dashboard.hooks";
@@ -27,6 +28,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { fmtDate } from "@/lib/format";
 import { useTypeLabel } from "@/features/settings/settings";
 import { useMyFace } from "@/features/face/face";
+import { useMyQueries } from "@/features/timeoff/timeoff";
 import { useChangeRequest, useMyOnboarding } from "@/features/onboarding/onboarding";
 import { subscribeToPush, unsubscribeFromPush, getPushPermissionState } from "@/lib/push";
 
@@ -37,6 +39,7 @@ export function ProfileScreen() {
   const { data: summary } = useInternSummary(internIdOf(intern));
   const typeLabel = useTypeLabel();
   const { data: face } = useMyFace();
+  const openQueries = (useMyQueries().data ?? []).filter((q) => q.status === "OPEN").length;
   const faceSub = !face || face.status === "NONE" ? (face?.required ? "Needed before you check in" : "Confirms it's you at check-in")
     : face.status === "PENDING" ? "Waiting for HR" : face.status === "APPROVED" ? "Approved" : "HR asked for a new photo";
 
@@ -173,6 +176,8 @@ export function ProfileScreen() {
         {[
           { label: "Timeline", sub: "Everything you've done on the programme", href: "/timeline", icon: Milestone },
           { label: "Face photo", sub: faceSub, href: "/face", icon: ScanFace },
+          { label: "Time off", sub: "Ask HR for sick, exam or other time off", href: "/time-off", icon: CalendarOff },
+          { label: "Queries", sub: openQueries ? `${openQueries} waiting for your reply` : "Formal queries from HR", href: "/queries", icon: MailWarning },
           { label: "Evaluations", sub: summary?.evaluations.count ? `${summary.evaluations.count} from your supervisor` : "Feedback from your supervisor", href: "/evaluations", icon: Star },
           { label: "Notes & to-dos", sub: "Private to this phone", href: "/notes", icon: NotebookPen },
         ].map(({ label, sub, href, icon: Icon }) => (
