@@ -95,7 +95,7 @@ export function ProfileScreen() {
   };
 
   const isCorps = intern?.internshipType === "NYSC_IT";
-  type TextField = { key: Exclude<keyof UpdateProfilePayload, "gender">; label: string; type: string; auto: string };
+  type TextField = { key: Exclude<keyof UpdateProfilePayload, "gender" | "guarantor">; label: string; type: string; auto: string };
   const FIELDS: TextField[] = [
     { key: "middleName", label: "Middle name", type: "text", auto: "additional-name" },
     { key: "phone", label: "Phone", type: "tel", auto: "tel" },
@@ -267,6 +267,7 @@ export function ProfileScreen() {
             {onboarding?.status === "SUBMITTED" && <p className="py-2 text-[12.5px] text-muted-foreground">Your latest details are with HR for checking.</p>}
           </>
         )}
+        {!editing && onboarding && onboarding.status !== "NOT_STARTED" && <GuarantorBlock saved={onboarding.values.guarantor} locked={locked.has("guarantor")} />}
         {asking && (
           <div className="space-y-2 border-t py-3">
             <label htmlFor="ask-hr" className="text-[13px] font-medium">What should HR change?</label>
@@ -485,6 +486,52 @@ function ProfileSkeleton() {
       </div>
       <Skeleton className="h-[72px] rounded-2xl" />
       <Skeleton className="h-48 rounded-2xl" />
+    </div>
+  );
+}
+
+/** Guarantor (name, phone, NIN, address). Optional; HR only sees it. Locked once HR has checked it. */
+function GuarantorBlock({ saved, locked }: { saved?: { name?: string; phone?: string; nin?: string; address?: string }; locked: boolean }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [g, setG] = useState({ name: saved?.name ?? "", phone: saved?.phone ?? "", nin: saved?.nin ?? "", address: saved?.address ?? "" });
+  const save = useMutation({
+    mutationFn: () => apiUpdateMyProfile({ guarantor: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)) }),
+    onSuccess: () => {
+      toast.success("Guarantor saved");
+      setOpen(false);
+      void qc.invalidateQueries({ queryKey: ["onboarding", "me"] });
+    },
+    onError: (err) => toast.error((err as Error).message || "Couldn't save. Try again."),
+  });
+  const ninOk = !g.nin || /^\d{11}$/.test(g.nin);
+  if (!open) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-t py-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-muted-foreground">Guarantor</p>
+          <p className="truncate text-[15px]">{saved?.name ? `${saved.name}${saved.nin ? ` · NIN ${saved.nin}` : ""}` : <span className="text-muted-foreground">Not added</span>}</p>
+        </div>
+        {!locked && <button type="button" onClick={() => setOpen(true)} className="shrink-0 text-[13px] font-medium text-primary">{saved?.name ? "Change" : "Add"}</button>}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2.5 border-t py-3">
+      <p className="text-[13px] font-medium">Guarantor</p>
+      {(["name", "phone", "nin", "address"] as const).map((k) => (
+        <div key={k}>
+          <label htmlFor={`pg-${k}`} className="text-[13px] text-muted-foreground">{{ name: "Full name", phone: "Phone", nin: "NIN (11 digits)", address: "Address" }[k]}</label>
+          <input id={`pg-${k}`} value={g[k]} inputMode={k === "nin" ? "numeric" : k === "phone" ? "tel" : undefined} maxLength={k === "nin" ? 11 : undefined}
+            onChange={(e) => setG({ ...g, [k]: k === "nin" ? e.target.value.replace(/\D/g, "") : e.target.value })}
+            className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3.5 text-[15px]" />
+        </div>
+      ))}
+      {!ninOk && <p className="text-[13px] text-danger-foreground">A NIN is 11 digits.</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button onClick={() => save.mutate()} disabled={!ninOk || !g.name.trim() || save.isPending}>Save</Button>
+      </div>
     </div>
   );
 }
